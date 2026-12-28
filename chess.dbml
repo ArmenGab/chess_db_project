@@ -1,0 +1,113 @@
+Project chess_platform {
+  database_type: 'PostgreSQL'
+}
+
+// ---------- Types ----------
+
+Enum time_control_type {
+  bullet
+  blitz
+  rapid
+  daily
+}
+
+Enum game_result {
+  white_win
+  black_win
+  draw
+}
+
+Enum friendship_status {
+  pending
+  accepted
+}
+
+// ---------- Players ----------
+
+Table users {
+  user_id integer [pk, increment]
+  username varchar(30) [not null, unique]
+  email varchar(255) [not null, unique]
+  password_hash varchar(255) [not null]
+  created_at timestamptz [not null, default: `now()`]
+  deleted_at timestamptz [note: 'Soft delete: the opponent keeps the game']
+}
+
+Table profiles {
+  user_id integer [pk, ref: - users.user_id]
+  full_name varchar(100)
+  country_code char(2)
+  bio text
+  avatar_url text
+}
+
+Table ratings {
+  user_id integer [not null, ref: > users.user_id]
+  time_control time_control_type [not null]
+  rating integer [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    (user_id, time_control) [pk]
+  }
+}
+
+Table friendships {
+  requester_id integer [not null, ref: > users.user_id]
+  addressee_id integer [not null, ref: > users.user_id]
+  status friendship_status [not null, default: 'pending']
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (requester_id, addressee_id) [pk]
+  }
+}
+
+// ---------- Games ----------
+
+Table games {
+  game_id integer [pk, increment]
+  white_id integer [not null, ref: > users.user_id]
+  black_id integer [not null, ref: > users.user_id]
+  opening_id integer [ref: > openings.opening_id]
+  tournament_id integer [ref: > tournaments.tournament_id, note: 'NULL = not a tournament game']
+  time_control time_control_type [not null]
+  result game_result [note: 'NULL = still being played']
+  started_at timestamptz [not null, default: `now()`]
+  ended_at timestamptz
+}
+
+Table moves {
+  game_id integer [not null, ref: > games.game_id]
+  ply smallint [not null, note: 'Half-move number: odd = white, even = black']
+  san varchar(10) [not null, note: 'Chess notation, e.g. Nf3']
+
+  indexes {
+    (game_id, ply) [pk]
+  }
+}
+
+Table openings {
+  opening_id integer [pk, increment]
+  eco_code char(3) [not null, note: 'Not unique: one code covers several openings']
+  name varchar(100) [not null, unique]
+}
+
+// ---------- Tournaments ----------
+
+Table tournaments {
+  tournament_id integer [pk, increment]
+  name varchar(100) [not null]
+  starts_at timestamptz [not null]
+  ends_at timestamptz
+}
+
+Table tournament_players {
+  tournament_id integer [not null, ref: > tournaments.tournament_id]
+  user_id integer [not null, ref: > users.user_id]
+  joined_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (tournament_id, user_id) [pk]
+  }
+}
