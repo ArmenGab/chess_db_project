@@ -80,7 +80,7 @@ Table games {
 Table moves {
   game_id integer [not null, ref: > games.game_id]
   ply smallint [not null, note: 'Half-move number: odd = white, even = black']
-  san varchar(10) [not null, note: 'Chess notation, e.g. Nf3']
+  play varchar(10) [not null, note: 'Chess notation, e.g. Nf3']
 
   indexes {
     (game_id, ply) [pk]
@@ -89,8 +89,8 @@ Table moves {
 
 Table openings {
   opening_id integer [pk, increment]
-  eco_code char(3) [not null, note: 'Not unique: one code covers several openings']
-  name varchar(100) [not null, unique]
+  eco_code varchar(3) [not null, note: 'Not unique: one code covers several openings']
+  opening_name varchar(100) [not null, unique]
 }
 
 // ---------- Tournaments ----------
