@@ -83,4 +83,3 @@ LEFT JOIN games g ON (g.white_id = u.user_id AND g.result = 'white_win') OR (g.b
 GROUP BY u.user_id, u.username
 ORDER BY wins DESC;
 
-INSERT INTO games (white_id, black_id, time_control) VALUES (1, 1, 'blitz');
