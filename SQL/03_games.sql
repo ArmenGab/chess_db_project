@@ -6,7 +6,6 @@ CREATE TABLE openings (
     opening_name varchar(100) NOT NULL UNIQUE
 );
 
-
 CREATE TABLE games(
     game_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     white_id integer REFERENCES users(user_id) ON DELETE RESTRICT NOT NULL,
@@ -20,7 +19,6 @@ CREATE TABLE games(
     CHECK (white_id != black_id)
 
 );
-
 
 CREATE TABLE  moves(
     game_id integer REFERENCES games(game_id) ON DELETE CASCADE NOT NULL ,
