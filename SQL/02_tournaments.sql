@@ -9,7 +9,7 @@ CREATE TABLE tournaments (
 );
 
 CREATE TABLE ratings (
-    user_id integer NOT NULL REFERENCES users(user_id) ON DELETE CASCADE, -- Без игрока его рейтинги не нужны.
+    user_id integer NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     time_control time_control_type NOT NULL,
     rating integer NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL,
