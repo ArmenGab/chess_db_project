@@ -5,7 +5,7 @@ CREATE TABLE tournaments (
     name varchar(100) NOT NULL,
     starts_at TIMESTAMPTZ NOT NULL,
     ends_at TIMESTAMPTZ,
-    CONSTRAINT tournaments_dates_check CHECK (ends_at IS NULL OR ends_at > starts_at)
+    CHECK (ends_at IS NULL OR ends_at > starts_at)
 );
 
 CREATE TABLE ratings (
@@ -14,9 +14,8 @@ CREATE TABLE ratings (
     rating integer NOT NULL,
     updated_at TIMESTAMPTZ NOT NULL,
     PRIMARY KEY (user_id, time_control),
-    CONSTRAINT ratings_positive_check CHECK (rating > 0)
+    CHECK (rating > 0)
 );
-time_control_type AS ENUM ('bullet', 'blitz', 'rapid', 'daily');
 
 CREATE TABLE tournament_players (
     tournament_id integer NOT NULL REFERENCES tournaments(tournament_id) ON DELETE CASCADE, 
@@ -25,23 +24,15 @@ CREATE TABLE tournament_players (
     PRIMARY KEY (tournament_id, user_id)
 );
 
-WITH yerevan_open AS (
-    INSERT INTO tournaments (name, starts_at, ends_at)
-    VALUES ('Yerevan Open', '2026-12-28 10:00', '2026-12-30 20:00')
-    RETURNING tournament_id
-)
-INSERT INTO tournament_players (tournament_id, user_id)
-SELECT tournament_id, p.user_id
-FROM yerevan_open
-CROSS JOIN (VALUES (1), (2), (3)) AS p(user_id);
+INSERT INTO tournaments (name, starts_at, ends_at) VALUES
+    ('Yerevan Open', '2026-12-28 10:00', '2026-12-30 20:00'),
+    ('Winter Blitz', '2027-01-15 18:00', NULL);
 
-WITH winter_blitz AS (
-    INSERT INTO tournaments (name, starts_at, ends_at)
-    VALUES ('Winter Blitz', '2027-01-15 18:00', NULL)
-    RETURNING tournament_id
-)
-INSERT INTO tournament_players (tournament_id, user_id)
-SELECT tournament_id, 1 FROM winter_blitz;
+INSERT INTO tournament_players (tournament_id, user_id) VALUES
+    (1, 1),
+    (1, 2),
+    (1, 3),
+    (2, 1);
 
 INSERT INTO ratings (user_id, time_control, rating, updated_at) VALUES
     (1, 'blitz', 1500, NOW()),
@@ -51,15 +42,12 @@ INSERT INTO ratings (user_id, time_control, rating, updated_at) VALUES
 
 BEGIN;
 
-WITH spring_rapid AS (
-    INSERT INTO tournaments (name, starts_at, ends_at)
-    VALUES ('Spring Rapid', '2027-03-20 12:00', NULL)
-    RETURNING tournament_id
-)
-INSERT INTO tournament_players (tournament_id, user_id)
-SELECT tournament_id, p.user_id
-FROM spring_rapid
-CROSS JOIN (VALUES (2), (3)) AS p(user_id);
+INSERT INTO tournaments (name, starts_at, ends_at)
+VALUES ('Spring Rapid', '2027-03-20 12:00', NULL);
+
+INSERT INTO tournament_players (tournament_id, user_id) VALUES
+    (CURRVAL('tournaments_tournament_id_seq'), 2),
+    (CURRVAL('tournaments_tournament_id_seq'), 3);
 
 COMMIT;
 
