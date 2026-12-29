@@ -1,70 +1,99 @@
-CREATE TYPE friendship_status AS ENUM ('pending', 'accepted');
+-- PART 1. PLAYERS
+
+
+-- 1. ENUM
+CREATE TYPE friendship_status AS ENUM ('pending', 'accepted', 'rejected');
+
+
+-- 2. TABLES
 
 CREATE TABLE users (
-    user_id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    username varchar(30) NOT NULL UNIQUE,
-    email varchar(255) NOT NULL UNIQUE,
-    password_hash varchar(255) NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    deleted_at TIMESTAMPTZ
+    user_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    email VARCHAR(100) UNIQUE NOT NULL,
+    password_hash TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
 );
 
 CREATE TABLE profiles (
-    user_id integer PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
-    full_name varchar(100),
-    country_code char(2),
-    bio text,
-    avatar_url text
+    user_id INT PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+    display_name VARCHAR(100) NOT NULL,
+    country_code CHAR(2) NOT NULL
 );
 
 CREATE TABLE friendships (
-    requester_id integer NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
-    addressee_id integer NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
-    status friendship_status NOT NULL DEFAULT 'pending',
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    requester_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+    addressee_id INT REFERENCES users(user_id) ON DELETE CASCADE,
+    status friendship_status DEFAULT 'pending',
     PRIMARY KEY (requester_id, addressee_id),
-    CHECK (requester_id != addressee_id)
+    CHECK (requester_id <> addressee_id)
 );
 
-CREATE UNIQUE INDEX friendships_pair_unique
-ON friendships (LEAST(requester_id, addressee_id), GREATEST(requester_id, addressee_id));
+-- Prevent friendship duplicates in reverse order
+CREATE UNIQUE INDEX friendship_unique
+ON friendships (
+    LEAST(requester_id, addressee_id),
+    GREATEST(requester_id, addressee_id)
+);
 
-INSERT INTO users (username, email, password_hash) VALUES
-    ('anna', 'anna@mail.am', 'demo_hash_anna'),
-    ('tigran', 'tigran@mail.am', 'demo_hash_tigran');
 
-INSERT INTO profiles (user_id, full_name, country_code) VALUES
-    (1, 'Anna S.', 'AM'),
-    (2, 'Tigran M.', 'AM');
+-- 3. DATA
 
-INSERT INTO friendships (requester_id, addressee_id, status) VALUES
-    (1, 2, 'accepted');
+INSERT INTO users (username, email, password_hash)
+VALUES
+('anna', 'anna@mail.am', 'anna_hash'),
+('tigran', 'tigran@mail.am', 'tigran_hash');
+
+INSERT INTO profiles
+SELECT user_id, 'Anna S.', 'AM' FROM users WHERE username = 'anna';
+
+INSERT INTO profiles
+SELECT user_id, 'Tigran M.', 'AM' FROM users WHERE username = 'tigran';
+
+INSERT INTO friendships
+SELECT a.user_id, t.user_id, 'accepted'
+FROM users a, users t
+WHERE a.username = 'anna' AND t.username = 'tigran';
+
+
+-- 4. TRANSACTION
 
 BEGIN;
 
-INSERT INTO users (username, email, password_hash)
-VALUES ('levon', 'levon@mail.am', 'demo_hash_levon');
-
-INSERT INTO profiles (user_id, full_name, country_code)
-VALUES ((SELECT user_id FROM users WHERE username = 'levon'), 'Levon K.', 'GE');
+WITH new_user AS (
+    INSERT INTO users (username, email, password_hash)
+    VALUES ('levon', 'levon@mail.am', 'levon_hash')
+    RETURNING user_id
+)
+INSERT INTO profiles
+SELECT user_id, 'Levon K.', 'GE' FROM new_user;
 
 COMMIT;
 
-INSERT INTO friendships (requester_id, addressee_id) VALUES (3, 1);
+INSERT INTO friendships
+SELECT l.user_id, a.user_id, 'pending'
+FROM users l, users a
+WHERE l.username = 'levon' AND a.username = 'anna';
 
-SELECT a.username AS player, b.username AS friend
-FROM friendships f
-JOIN users a ON a.user_id = f.requester_id
-JOIN users b ON b.user_id = f.addressee_id
-WHERE f.status = 'accepted'
-UNION ALL
-SELECT b.username, a.username
-FROM friendships f
-JOIN users a ON a.user_id = f.requester_id
-JOIN users b ON b.user_id = f.addressee_id
-WHERE f.status = 'accepted';
 
-SELECT country_code, COUNT(*) AS players
+-- 5. QUERIES
+
+-- Accepted friends
+SELECT u.username AS player,
+       f.username AS friend
+FROM users u
+LEFT JOIN friendships fr
+ON fr.status = 'accepted'
+AND (fr.requester_id = u.user_id OR fr.addressee_id = u.user_id)
+LEFT JOIN users f
+ON f.user_id = CASE
+    WHEN fr.requester_id = u.user_id THEN fr.addressee_id
+    ELSE fr.requester_id
+END
+ORDER BY u.username;
+
+
+-- Players per country
+SELECT country_code, COUNT(*) AS player_count
 FROM profiles
-GROUP BY country_code
-ORDER BY players DESC;
+GROUP BY country_code;

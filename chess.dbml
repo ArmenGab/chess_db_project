@@ -20,25 +20,23 @@ Enum game_result {
 Enum friendship_status {
   pending
   accepted
+  rejected
 }
 
 // ---------- Players ----------
 
 Table users {
   user_id integer [pk, increment]
-  username varchar(30) [not null, unique]
-  email varchar(255) [not null, unique]
-  password_hash varchar(255) [not null]
-  created_at timestamptz [not null, default: `now()`]
-  deleted_at timestamptz [note: 'Soft delete: the opponent keeps the game']
+  username varchar(50) [not null, unique]
+  email varchar(100) [not null, unique]
+  password_hash text [not null]
+  created_at timestamp [default: `now()`]
 }
 
 Table profiles {
   user_id integer [pk, ref: - users.user_id]
-  full_name varchar(100)
-  country_code char(2)
-  bio text
-  avatar_url text
+  display_name varchar(100) [not null]
+  country_code char(2) [not null]
 }
 
 Table ratings {
@@ -55,8 +53,7 @@ Table ratings {
 Table friendships {
   requester_id integer [not null, ref: > users.user_id]
   addressee_id integer [not null, ref: > users.user_id]
-  status friendship_status [not null, default: 'pending']
-  created_at timestamptz [not null, default: `now()`]
+  status friendship_status [default: 'pending']
 
   indexes {
     (requester_id, addressee_id) [pk]
