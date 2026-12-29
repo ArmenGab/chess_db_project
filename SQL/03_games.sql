@@ -30,7 +30,9 @@ CREATE TABLE  moves(
 
 INSERT INTO  openings(eco_code,opening_name) VALUES
     ('C50', 'Italian Game'),
-    ('B20', 'Sicilian Defense');
+    ('B20', 'Sicilian Defense'),
+    ('B15', 'Alien Gambit');
+
 
 INSERT INTO games (white_id, black_id, opening_id, tournament_id, time_control, result, started_at, ended_at) VALUES
     (1, 2, 1, 1,    'blitz', NULL,        '2026-12-28 19:00', NULL),

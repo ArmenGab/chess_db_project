@@ -16,10 +16,11 @@ CREATE TABLE ratings (
     PRIMARY KEY (user_id, time_control),
     CONSTRAINT ratings_positive_check CHECK (rating > 0)
 );
+time_control_type AS ENUM ('bullet', 'blitz', 'rapid', 'daily');
 
 CREATE TABLE tournament_players (
-    tournament_id integer NOT NULL REFERENCES tournaments(tournament_id) ON DELETE CASCADE, -- При удалении турнира удаляем его список участников.
-    user_id integer NOT NULL REFERENCES users(user_id) ON DELETE CASCADE, -- При удалении игрока удаляем его регистрации.
+    tournament_id integer NOT NULL REFERENCES tournaments(tournament_id) ON DELETE CASCADE, 
+    user_id integer NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     joined_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (tournament_id, user_id)
 );
